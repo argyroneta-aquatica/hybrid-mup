@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning Rate Transfer for Hybrid Transformer-SSM Architectures</title>
+<meta name="description" content="With μP and AdamW, the learning rate tuned on a small hybrid Transformer-SSM model is also the best for a large one.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Learning Rate Transfer for Hybrid Transformer-SSM Architectures">
+<meta property="og:description" content="With μP and AdamW, the learning rate tuned on a small hybrid Transformer-SSM model is also the best for a large one. NeurIPS 2026.">
+<meta property="og:url" content="https://argyroneta-aquatica.github.io/hybrid-mup/">
+<meta property="og:image" content="https://argyroneta-aquatica.github.io/hybrid-mup/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg: #F8F9FA; --fg: #1d2230; --muted: #5b6273; --line: #E0E3E8; --soft: #EDEFF3;
+    --accent: #23395d; --accent-fg: #ffffff; --mark: #b4561e; --mark-bg: #fff4ec;
+    --w256: #3b4cc0; --w1024: #b40426;
+    --claim-a: #E1DAE8; --claim-b: #CFD6E7; --claim-fg: #111111; --h2-bg: #E7E1EC;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171d; --fg: #e4e7ee; --muted: #a0a7b5; --line: #2c323d; --soft: #1c2028;
+      --accent: #b9c8e6; --accent-fg: #14171d; --mark: #f0a46e; --mark-bg: #2a1f17;
+      --w256: #7586e6; --w1024: #f0707a;
+      --claim-a: #42305A; --claim-b: #12285C; --claim-fg: #E4E7EE; --h2-bg: #2C243C;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171d; --fg: #e4e7ee; --muted: #a0a7b5; --line: #2c323d; --soft: #1c2028;
+    --accent: #b9c8e6; --accent-fg: #14171d; --mark: #f0a46e; --mark-bg: #2a1f17;
+    --w256: #7586e6; --w1024: #f0707a;
+    --claim-a: #42305A; --claim-b: #12285C; --claim-fg: #E4E7EE; --h2-bg: #2C243C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 56px; }
+  a { color: var(--accent); }
+
+  header { text-align: center; padding: 40px 0 4px; }
+  h1 { font-size: clamp(25px, 5.4vw, 36px); line-height: 1.2; margin: 0 0 16px; letter-spacing: -0.01em; }
+  .authors { font-size: 16px; margin: 0 auto 4px; max-width: 720px; }
+  .authors span { white-space: nowrap; }
+  .affils { color: var(--muted); font-size: 14px; margin: 0; }
+  .venue { font-weight: 600; margin: 6px 0 0; }
+  .links { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 20px 0 0; }
+  .btn { padding: 7px 18px; border-radius: 999px; background: var(--accent); color: var(--accent-fg);
+         text-decoration: none; font-weight: 600; font-size: 15px; }
+
+  h2 { font-size: 21px; margin: 40px 0 12px; padding: 7px 14px; border-radius: 8px; background: var(--h2-bg); }
+  p { margin: 10px 0; }
+
+  p.headline { margin: 34px 0 0; padding: 18px 24px; border-radius: 18px; color: var(--claim-fg);
+              background: linear-gradient(90deg, var(--claim-a), var(--claim-b));
+              text-align: center; font-size: clamp(19px, 4.4vw, 24px); font-weight: 650; line-height: 1.35; }
+  @media (max-width: 560px) { p.headline { padding: 14px 16px; } }
+  figure.hero { margin: 14px 0 8px; }
+
+  .table-wrap { overflow-x: auto; margin: 12px 0; }
+  table.regime { border-collapse: collapse; width: 100%; font-size: 15px; }
+  table.regime th, table.regime td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  table.regime thead th { border-bottom: 2px solid var(--fg); }
+  table.regime td:first-child { color: var(--muted); white-space: nowrap; }
+  table.regime .hl { background: var(--soft); font-weight: 600; }
+  @media (max-width: 560px) {
+    table.regime { font-size: 13px; line-height: 1.4; }
+    table.regime th, table.regime td { padding: 5px 4px; overflow-wrap: break-word; }
+    table.regime td:first-child { white-space: normal; overflow-wrap: normal; }
+  }
+  it { font-style: italic; }
+  figure.hero img { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; padding: 6px; }
+  figcaption { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+
+  .cost { margin: 22px 0 6px; }
+  .cost-row { display: grid; grid-template-columns: 290px 1fr; column-gap: 20px; align-items: center; margin: 0 0 14px; }
+  .cost-label { font-size: 15px; }
+  .cost-line { display: flex; align-items: center; gap: 10px; }
+  .legend { margin-left: 310px; }
+  @media (max-width: 560px) {
+    .cost-row { grid-template-columns: 1fr; row-gap: 8px; margin-bottom: 18px; }
+    .legend { margin-left: 0; }
+  }
+  .bar { display: flex; gap: 2px; height: 22px; width: calc((100% - 92px) * var(--r)); }
+  .seg { flex: var(--min) 1 0; border-radius: 3px; }
+  .seg.s { background: var(--w256); } .seg.l { background: var(--w1024); }
+  .total { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .note { color: var(--muted); font-size: 14.5px; }
+
+  table.checks { border-collapse: collapse; width: 100%; font-size: 15.5px; margin: 10px 0; }
+  table.checks td { border-bottom: 1px solid var(--line); padding: 7px 8px 7px 0; vertical-align: top; }
+  table.checks td:first-child { font-weight: 650; white-space: nowrap; }
+
+  a.poster img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; }
+  pre.bib { background: var(--soft); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.45; margin: 0; }
+  .bib-head { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+  .copy { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+          border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+
+</style>
+</head>
+<body>
+
+<main>
+<header>
+  <h1>Learning Rate Transfer for Hybrid Transformer-SSM Architectures</h1>
+  <p class="authors">
+    <span>Jimin Seo<sup>1</sup>,</span> <span>Gyubok Lee<sup>2</sup>,</span> <span>Yeonsik Jo<sup>3</sup>,</span>
+    <span>Kiwoong Yoo<sup>3</sup>,</span> <span>Yeongoon Kim<sup>1</sup>,</span> <span>Minhae Oh<sup>1</sup>,</span>
+    <span>Jin Woo Koo<sup>1</sup>,</span> <span>Suhwan Kim<sup>1</sup>,</span> <span>Nakyung Lee<sup>1</sup>,</span>
+    <span>Minsik Seol<sup>1</sup>,</span> <span>Idris Nechnech<sup>1</sup>,</span> <span>Jaehyeon Kim<sup>4</sup>,</span>
+    <span>Giho Lee<sup>4</sup>,</span> <span>Jungwoo Lee<sup>1 4</sup></span>
+  </p>
+  <p class="affils"><sup>1</sup>Seoul National University &nbsp; <sup>2</sup>SB Intuitions &nbsp; <sup>3</sup>LG AI Research &nbsp; <sup>4</sup>Hodoo AI</p>
+  <p class="venue">NeurIPS 2026</p>
+  <nav class="links" aria-label="Links">
+    <a class="btn" href="https://arxiv.org/abs/2610.01172">Paper</a>
+    <a class="btn" href="https://github.com/argyroneta-aquatica/hybrid-mup">Code</a>
+    <a class="btn" href="#poster">Poster</a>
+    <a class="btn" href="#bibtex">BibTeX</a>
+  </nav>
+</header>
+
+<p class="headline">With μP and AdamW, the learning rate tuned on a small hybrid Transformer-SSM model is also the best for a large one.</p>
+<figure class="hero">
+  <picture>
+    <source media="(max-width: 600px)" srcset="figures/lr_transfer_tall.png">
+    <img src="figures/lr_transfer_wide.png" alt="Training loss against learning rate at widths 256, 512 and 1024, in three panels. Standard parameterization: the best learning rate moves from 0.003 to 0.001. Naïve μP: it stays at 1. Block-wise μP (approximated): it moves from 1 to 3.">
+  </picture>
+  <figcaption>One hybrid model (MHMH: Mamba blocks alternating with blocks that run attention and Mamba in parallel) at three widths, WikiText-2, 2k steps. In each panel, a dashed line marks one width's best learning rate, and open circles are runs that diverged.</figcaption>
+</figure>
+
+<h2 id="transfer">LR transfer and μP</h2>
+<p>Choosing a learning rate (LR) means training the model several times. LR transfer does this on a small model and reuses the best LR on the large one. That only works if the best LR stays put as the model grows. With standard parameterization (SP, left), it moves from 0.003 to 0.001 as width changes from 256 to 1024.</p>
+<p>μP (<a href="https://arxiv.org/abs/2203.03466">Yang et al., 2022</a>) sets the initialization and per-layer learning rates so that the best LR does not move with width. It was derived for networks such as Transformers.</p>
+<p>For pure state-space models (SSMs), μP-SSM (<a href="https://openreview.net/forum?id=aQv5AbN1wF">Vankadara et al., 2024</a>) gives component-specific rules.</p>
+<p>Hybrid models mix Transformer blocks with SSM blocks, as in Nemotron-H (<a href="https://arxiv.org/abs/2504.03624">NVIDIA, 2025</a>), Jamba (<a href="https://arxiv.org/abs/2403.19887">Jamba Team, 2025</a>) and Falcon-H1 (<a href="https://arxiv.org/abs/2507.22448">Zuo et al., 2025</a>). We find that μP, applied unchanged to every block with AdamW (naïve μP, middle), keeps the best LR fixed on hybrids.</p>
+<p>A block-wise variant that uses the μP-SSM rules moves the best LR from 1 to 3 in our setting (right). Our setting differs from the ones μP and μP-SSM were derived for:</p>
+<div class="table-wrap">
+<table class="regime">
+  <thead><tr><th></th><th>μP derivation</th><th class="hl">Practical hybrids (this work)</th><th>μP-SSM derivation</th></tr></thead>
+  <tbody>
+    <tr><td>Model</td><td>Transformer</td><td class="hl">Transformer + SSM</td><td>pure SSM</td></tr>
+    <tr><td>Parameter&shy;ization</td><td>μP</td><td class="hl">μP, unchanged, on every block</td><td>component-specific SSM rules</td></tr>
+    <tr><td>SSM</td><td>n/a</td><td class="hl">simplified-ZOH Mamba, N<sub>x</sub>=16</td><td>true ZOH, N<sub>x</sub> grows with width</td></tr>
+    <tr><td>Width</td><td>infinite-width limit</td><td class="hl">256–2048</td><td>infinite-width limit</td></tr>
+    <tr><td>Optimizer</td><td>SGD, Adam</td><td class="hl">AdamW</td><td>SGD</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="cost">Tuning cost</h2>
+<p>Suppose you try 7 learning rates. One run of 20k steps on one A6000 GPU takes about 16 min at width 256 and 191 min at width 1024 (HHHH hybrid). Trying them at width 256 and training once at width 1024 takes <it>77% less compute</it> than trying them all at width 1024.</p>
+<div class="cost" role="img" aria-label="Tuning at full size: 7 runs of 191 minutes, 22.3 GPU-hours. Tuning small and training once: 7 runs of 16 minutes and one of 191 minutes, 5.1 GPU-hours.">
+  <div class="cost-row">
+    <div class="cost-label">Try all 7 at full size</div>
+    <div class="cost-line">
+      <div class="bar" style="--r: 1">
+        <span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span>
+      </div>
+      <span class="total">22.3 GPU-h</span>
+    </div>
+  </div>
+  <div class="cost-row">
+    <div class="cost-label">Try 7 small, then train once at full size</div>
+    <div class="cost-line">
+      <div class="bar" style="--r: 0.2266">
+        <span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg s" style="--min: 16" title="1 run at width 256: ~16 min"></span><span class="seg l" style="--min: 191" title="1 run at width 1024: ~191 min"></span>
+      </div>
+      <span class="total">5.1 GPU-h</span>
+    </div>
+  </div>
+  <div class="legend"><span><i style="background: var(--w256)"></i>run at width 256</span><span><i style="background: var(--w1024)"></i>run at width 1024</span></div>
+</div>
+<p class="note">Calculated from a cost model of per-run wall time.</p>
+
+<h2 id="holds">How far it holds</h2>
+<p>Our experiments span widths 256 to 2048, depths 4 to 128 layers, 
+  models up to 1.88B parameters and runs up to 24.9B tokens. 
+  Each axis was checked on its own. Details and limits are in the paper. 
+  <it>Same best LR</it> is when the LR tuned on the small proxy model is also optimal on the larger target model.</p>
+<table class="checks">
+  <tr><td>Width</td><td>256 → 2048 (same best LR)</td></tr>
+  <tr><td>Depth</td><td>8 → 32 layers, with width (same best LR)</td></tr>
+  <tr><td>Size</td><td>up to 1.88B parameters (within 0.043 nats of the best, one seed)</td></tr>
+  <tr><td>Seeds</td><td>3 seeds at 1.24B (same best LR in each seed)</td></tr>
+  <tr><td>Length</td><td>up to 24.9B tokens: trains without diverging (single run, no gap measured)</td></tr>
+  <tr><td>Models</td><td>7 architectures, and Nemotron-H (same best LR)</td></tr>
+  <tr><td>Data</td><td>FineWeb-Edu, 3 architectures (same best LR)</td></tr>
+</table>
+
+<h2 id="poster">Poster</h2>
+<a class="poster" href="poster/poster.pdf"><img src="poster/poster.jpg" alt="The NeurIPS 2026 poster. Opens the full-size PDF."></a>
+
+<h2 id="bibtex">BibTeX</h2>
+<div class="bib-head"><button class="copy" id="copy-bib" type="button">Copy</button></div>
+<pre class="bib" id="bib">@article{seo2026learning,
+  title={Learning Rate Transfer for Hybrid Transformer-SSM Architectures},
+  author={Seo, Jimin and Lee, Gyubok and Jo, Yeonsik and Yoo, Kiwoong and Kim, Yeongoon and Oh, Minhae and Koo, Jin Woo and Kim, Suhwan and Lee, Nakyung and Seol, Minsik and others},
+  journal={arXiv preprint arXiv:2610.01172},
+  year={2026}
+}</pre>
+</main>
+
+<script>
+  (function () {
+    var btn = document.getElementById('copy-bib');
+    btn.addEventListener('click', function () {
+      var text = document.getElementById('bib').textContent;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); });
+      }
+    });
+  })();
+</script>
+</body>
+</html>
