@@ -1,0 +1,15 @@
+# Where this image leaves the paper's baseline image on purpose, so that GPT-NeoX's lm_eval 0.4.1
+# imports and loads its tasks (it did not in that image; training does not use it):
+# - lm_eval 0.4.1 imports datasets.load_metric, removed in datasets 3.0; that image had 4.5.0.
+#   These are the newest datasets 2.x and the dill, fsspec and multiprocess it needs, in place of
+#   that image's 0.4.0, 2024.12.0 and 0.70.18.
+# - lm_eval imports peft, and peft 0.14 and later import transformers' EncoderDecoderCache, which
+#   GPT-NeoX's transformers 4.38.0 lacks; that image had peft 0.18.1. 0.13.2 is the newest that
+#   imports.
+# A resolve against the other constraints moves nothing else. constraints-baselines.txt leaves
+# these five out (make_constraints.py --drop datasets dill fsspec multiprocess peft).
+datasets==2.21.0
+dill==0.3.8
+fsspec==2024.6.1
+multiprocess==0.70.16
+peft==0.13.2

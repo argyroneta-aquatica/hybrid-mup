@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hybrid-lm"
+version = "0.1.0"
+license = { text = "MIT" }
+description = "Hybrid Transformer + SSM language model"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2",
+    "einops>=0.7",
+    "tiktoken>=0.5",
+    "sentencepiece>=0.1.99",
+    "pyyaml>=6.0",
+    "wandb>=0.16",
+    "tensorboard>=2.15",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "tqdm>=4.66",
+    "datasets>=2.18",
+]
+
+[project.optional-dependencies]
+cuda = [
+    "mamba-ssm>=1.2",
+    "causal-conv1d>=1.1",
+]
+dev = [
+    "pytest>=7.4",
+    "pytest-timeout>=2.2",
+]
+data = [
+    "datasets>=2.16",
+]
+
+[tool.setuptools.packages.find]
+include = ["model*", "data*", "training*", "evaluation*", "utils*", "parameterization*", "third_party*"]

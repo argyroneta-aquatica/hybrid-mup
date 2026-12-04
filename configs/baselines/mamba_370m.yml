@@ -1,0 +1,107 @@
+# Mamba-370M training config for GPT-NeoX
+# Uses GPT-NeoX's native Mamba support (attention_config: [["mamba"], N])
+# Architecture matches state-spaces/mamba-370m-hf
+
+{
+  # Parallelism
+  "pipe_parallel_size": 0,
+  "model_parallel_size": 1,
+
+  # Model — Mamba architecture
+  "num_layers": 48,
+  "hidden_size": 1024,
+  "num_attention_heads": 16,
+  "seq_length": 2048,
+  "max_position_embeddings": 2048,
+
+  # Use Mamba layers instead of attention
+  "attention_config": [[["mamba"], 48]],
+  "mamba_selective_scan_fusion": true,
+  "mamba_causal_conv_fusion": true,
+
+  # No positional embeddings (Mamba doesn't use them)
+  "pos_emb": "none",
+  "no_weight_tying": false,
+
+  # Init — following Mamba paper (GPT-3 recipe)
+  "init_method": "small_init",
+  "output_layer_init_method": "wang_init",
+
+  # Optimizer (from Mamba paper Appendix E.2)
+  "optimizer": {
+    "type": "Adam",
+    "params": {
+      "lr": 0.0008,
+      "betas": [0.9, 0.95],
+      "eps": 1.0e-8
+    }
+  },
+  "min_lr": 0.00001,
+
+  # Scheduler
+  "lr_decay_style": "cosine",
+  "lr_decay_iters": 38000,
+  "warmup": 0.01,
+
+  # Training
+  "train_iters": 38000,
+  "eval_iters": 50,
+  "eval_interval": 500,
+
+  # Batch size (same as Pythia for fair comparison)
+  "train_micro_batch_size_per_gpu": 4,
+  "gradient_accumulation_steps": 8,
+
+  # Precision
+  "fp16": {
+    "enabled": true,
+    "type": "bfloat16",
+    "loss_scale": 0,
+    "loss_scale_window": 1000,
+    "initial_scale_power": 12,
+    "hysteresis": 2,
+    "min_loss_scale": 1
+  },
+
+  # Regularization
+  "gradient_clipping": 1.0,
+  "weight_decay": 0.1,
+
+  # Logging
+  "log_interval": 10,
+  "steps_per_print": 10,
+  "wall_clock_breakdown": false,
+
+  # Checkpointing
+  "checkpoint_factor": 2000,
+  "keep_last_n_checkpoints": 3,
+
+  # Tokenizer (same as Pythia)
+  "tokenizer_type": "HFTokenizer",
+  "vocab_file": "data/tokenizers/pythia/tokenizer.json",
+
+  # ZeRO
+  "zero_optimization": {
+    "stage": 1,
+    "allgather_partitions": true,
+    "allgather_bucket_size": 500000000,
+    "overlap_comm": true,
+    "reduce_scatter": true,
+    "reduce_bucket_size": 500000000,
+    "contiguous_gradients": true,
+    "cpu_offload": false
+  },
+
+  # Data (same as local_setup.yml but self-contained to avoid duplicate key errors)
+  "data_path": "data/fineweb-edu-neox-5B/megatron/fineweb_text_document",
+  "data_impl": "mmap",
+
+  # Output paths (separate from Pythia)
+  "save": "results/fineweb_stage2_mamba/checkpoints",
+  "load": "results/fineweb_stage2_mamba/checkpoints",
+  "tensorboard_dir": "results/fineweb_stage2_mamba/tensorboard",
+  "log_dir": "results/fineweb_stage2_mamba/logs",
+
+  # Seed
+  "seed": 42
+}

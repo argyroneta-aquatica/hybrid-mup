@@ -1,0 +1,46 @@
+# ~350M params — medium Jamba-style config
+model:
+  d_model: 1024
+  n_heads: 16
+  n_kv_heads: 4
+  vocab_size: 100257
+  max_seq_len: 2048
+  tie_embeddings: true
+  layer_pattern: "MMMTMMMTMMMTMMMTMMMTMMMTMMMTMMMT"   # 32 layers
+  hybrid_mode: "parallel"
+  hybrid_merge: "add"
+  hybrid_ssm_type: "M"
+  ssm_d_state: 16
+  ssm_d_conv: 4
+  ssm_expand: 2
+  ssm_dt_rank: "auto"
+  dropout: 0.0
+  attn_dropout: 0.0
+  init_std: 0.02
+  rope_theta: 10000.0
+
+training:
+  lr: 3.0e-4
+  min_lr: 1.0e-5
+  weight_decay: 0.1
+  ssm_lr_scale: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  batch_size: 64
+  micro_batch_size: 4
+  max_steps: 200000
+  warmup_steps: 4000
+  dataset_path: "data/raw"
+  tokenizer_name: "tiktoken"
+  seq_len: 2048
+  log_interval: 10
+  eval_interval: 1000
+  eval_steps: 100
+  save_interval: 2000
+  checkpoint_dir: "checkpoints"
+  project_name: "hybrid-lm-medium"
+  use_wandb: false
+  use_tensorboard: true
+  dtype: "bfloat16"
+  seed: 42

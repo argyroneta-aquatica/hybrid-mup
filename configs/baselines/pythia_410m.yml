@@ -1,0 +1,98 @@
+# Pythia-410M training config for GPT-NeoX
+# Based on EleutherAI/pythia configs/pythia/410M.yml
+# Modified for our FineWeb-Edu 5B token training
+
+{
+  # Parallelism
+  "pipe_parallel_size": 0,
+  "model_parallel_size": 1,
+
+  # Model
+  "num_layers": 24,
+  "hidden_size": 1024,
+  "num_attention_heads": 16,
+  "seq_length": 2048,
+  "max_position_embeddings": 2048,
+  "pos_emb": "rotary",
+  "rotary_pct": 0.25,
+  "no_weight_tying": true,
+  "gpt_j_residual": true,
+  "output_layer_parallelism": "column",
+
+  # Init (small_init + wang_init for output projections)
+  "init_method": "small_init",
+  "output_layer_init_method": "wang_init",
+
+  # Optimizer
+  "optimizer": {
+    "type": "Adam",
+    "params": {
+      "lr": 0.0003,
+      "betas": [0.9, 0.95],
+      "eps": 1.0e-8
+    }
+  },
+  "min_lr": 0.00003,
+
+  # Scheduler
+  "lr_decay_style": "cosine",
+  "lr_decay_iters": 38000,
+  "warmup": 0.01,
+
+  # Training
+  "train_iters": 38000,
+  "eval_iters": 50,
+  "eval_interval": 500,
+
+  # Batch size
+  # effective_batch = micro_batch * grad_accum * dp_size
+  # We want effective=64 with 2 GPUs: 4 * 8 * 2 = 64
+  "train_micro_batch_size_per_gpu": 4,
+  "gradient_accumulation_steps": 8,
+
+  # Precision
+  "fp16": {
+    "enabled": true,
+    "type": "bfloat16",
+    "loss_scale": 0,
+    "loss_scale_window": 1000,
+    "initial_scale_power": 12,
+    "hysteresis": 2,
+    "min_loss_scale": 1
+  },
+
+  # Regularization
+  "gradient_clipping": 1.0,
+  "weight_decay": 0.01,
+
+  # Logging
+  "log_interval": 10,
+  "steps_per_print": 10,
+  "wall_clock_breakdown": false,
+
+  # Checkpointing
+  "checkpoint_factor": 2000,
+  "keep_last_n_checkpoints": 3,
+
+  # Tokenizer
+  "tokenizer_type": "HFTokenizer",
+  "vocab_file": "data/tokenizers/pythia/tokenizer.json",
+
+  # ZeRO
+  "zero_optimization": {
+    "stage": 1,
+    "allgather_partitions": true,
+    "allgather_bucket_size": 500000000,
+    "overlap_comm": true,
+    "reduce_scatter": true,
+    "reduce_bucket_size": 500000000,
+    "contiguous_gradients": true,
+    "cpu_offload": false
+  },
+
+  # Activation checkpointing (save memory)
+  "checkpoint_activations": false,
+
+  # Seed
+  "seed": 42
+}

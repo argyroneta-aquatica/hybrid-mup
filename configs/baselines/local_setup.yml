@@ -1,0 +1,14 @@
+# Local setup config — data paths and output dirs
+# Override per-machine settings here. Merged with model config.
+
+{
+  # Data (Megatron indexed format, converted from our flat .bin)
+  "data_path": "data/fineweb-edu-neox-5B/megatron/fineweb_text_document",
+  "data_impl": "mmap",
+
+  # Output
+  "save": "results/fineweb_stage2/checkpoints",
+  "load": "results/fineweb_stage2/checkpoints",
+  "tensorboard_dir": "results/fineweb_stage2/tensorboard",
+  "log_dir": "results/fineweb_stage2/logs"
+}

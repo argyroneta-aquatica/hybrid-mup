@@ -1,0 +1,23 @@
+Bootstrap: localimage
+From: hybrid-mup.sif
+
+# Downstream-evaluation layer on the training image: lm-eval and the Hugging Face
+# stack it needs. Build from the repository root, after hybrid-mup.sif has been
+# built there (the From: path and the %files paths are relative to it):
+#   apptainer build --fakeroot hybrid-mup-eval.sif container/hybrid-mup-eval.def
+# A plain relative path rather than a build argument, so Apptainer 1.1 builds it too.
+
+%files
+    container/requirements-eval.txt  /opt/hybrid-mup/requirements-eval.txt
+    container/constraints-eval.txt   /opt/hybrid-mup/constraints-eval.txt
+
+%post
+    bash /opt/hybrid-mup/install.sh /opt/hybrid-mup/requirements-eval.txt /opt/hybrid-mup/constraints-eval.txt
+    python -c "import lm_eval, transformers, torch, mamba_ssm; print('lm_eval', lm_eval.__version__, 'transformers', transformers.__version__, 'torch', torch.__version__)"
+
+%environment
+    export HF_DATASETS_TRUST_REMOTE_CODE=1
+
+%labels
+    org.opencontainers.image.title hybrid-mup-eval
+    org.opencontainers.image.description hybrid-mup + lm-eval 0.4.12, transformers 5.13.0

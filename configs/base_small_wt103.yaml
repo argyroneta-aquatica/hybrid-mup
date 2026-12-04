@@ -1,0 +1,53 @@
+# Base config for WikiText-103 architecture sweep experiments.
+# ~77M params (excl. embeddings), 12 layers.
+#
+# After running prepare_wikitext103.py, update max_steps based on
+# the actual token count printed by the script.
+# Estimate: ~100M tokens => ~1526 steps/epoch => 5 epochs ≈ 7630 steps.
+
+model:
+  d_model: 512
+  n_heads: 8
+  n_kv_heads: 2
+  vocab_size: 100277      # tiktoken cl100k_base
+  max_seq_len: 2048
+  tie_embeddings: true
+  layer_pattern: "MMMTMMMTMMMT"  # overridden per trial in sweep
+  hybrid_mode: "parallel"
+  hybrid_merge: "add"
+  hybrid_ssm_type: "M"
+  ssm_d_state: 16
+  ssm_d_conv: 4
+  ssm_expand: 2
+  ssm_dt_rank: "auto"
+  dropout: 0.0
+  attn_dropout: 0.0
+  init_std: 0.02
+  rope_theta: 10000.0
+
+training:
+  lr: 3.0e-4
+  min_lr: 1.0e-5
+  weight_decay: 0.1
+  ssm_lr_scale: 0.1
+  beta1: 0.9
+  beta2: 0.95
+  grad_clip: 1.0
+  batch_size: 16
+  micro_batch_size: 2
+  max_steps: 18340        # ~5 epochs (16×2048 per step, same total tokens as before)
+  warmup_steps: 500
+  dataset_path: "data/wikitext103"
+  tokenizer_name: "tiktoken"
+  seq_len: 2048
+  log_interval: 50
+  eval_interval: 500
+  eval_steps: 50
+  save_interval: 1000
+  checkpoint_dir: "checkpoints"
+  project_name: "hybrid-lm-arch-sweep"
+  use_wandb: false
+  use_tensorboard: true
+  dtype: "bfloat16"
+  gradient_checkpointing: true
+  seed: 0

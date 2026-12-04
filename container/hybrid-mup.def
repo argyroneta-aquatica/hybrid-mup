@@ -1,0 +1,37 @@
+Bootstrap: docker
+From: nvcr.io/nvidia/pytorch:25.02-py3
+
+# The training image: every runner in scripts/ runs in it, the GLA ones included.
+# Build from the repository root (the %files paths are relative to it):
+#   apptainer build --fakeroot hybrid-mup.sif container/hybrid-mup.def
+
+%labels
+    org.opencontainers.image.title hybrid-mup
+    org.opencontainers.image.description torch 2.9.1 + mamba-ssm 2.3.0 + causal-conv1d 1.6.0 + fla 0.5.1 on NGC PyTorch 25.02
+
+%files
+    container/requirements.txt  /opt/hybrid-mup/requirements.txt
+    container/constraints.txt   /opt/hybrid-mup/constraints.txt
+    container/install.sh        /opt/hybrid-mup/install.sh
+    container/test_install.py   /opt/hybrid-mup/test_install.py
+
+%post
+    bash /opt/hybrid-mup/install.sh /opt/hybrid-mup/requirements.txt /opt/hybrid-mup/constraints.txt --with-mamba
+    python /opt/hybrid-mup/test_install.py --import-only
+
+%environment
+    # As in the paper's image.
+    export LANG=C.UTF-8
+    export LC_ALL=C.UTF-8
+    export CUDA_MODULE_LOADING=LAZY
+    export NCCL_DEBUG=WARN
+    export PYTHONDONTWRITEBYTECODE=1
+    export PYTHONUNBUFFERED=1
+
+%runscript
+    exec python "$@"
+
+%help
+    hybrid-mup training image. Check it on a GPU node with
+      apptainer exec --nv hybrid-mup.sif python /opt/hybrid-mup/test_install.py
+    See container/README.md.

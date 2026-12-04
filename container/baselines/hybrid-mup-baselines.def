@@ -1,0 +1,68 @@
+Bootstrap: localimage
+From: hybrid-mup.sif
+
+# GPT-NeoX training image for the Pythia-410M and Mamba-370M baselines of tab:downstream
+# (scripts/baselines/slurm_pythia.sh, slurm_mamba.sh, slurm_convert_data.sh). GPT-NeoX is external
+# code (EleutherAI, Apache-2.0), cloned here at the commit the paper's baseline image had.
+#
+# The steps are those of the recipe that built the paper's baseline image, with the versions it
+# ended up with pinned: that recipe cloned GPT-NeoX's head and asked for "causal-conv1d>=1.4.0"
+# and "mamba-ssm>=2.0.0". constraints-baselines.txt holds every package version of that image
+# but five, which constraints-lm-eval.txt moves so that GPT-NeoX's lm_eval imports (it did not in
+# that image; training does not use it).
+# It was layered on a base image that is not part of this repository and that hybrid-mup.sif
+# extends (same NGC PyTorch 25.02, torch 2.9.1, CUDA 12.8), so this image also carries
+# hybrid-mup's own packages where the baseline image had none.
+#
+# Build from the repository root, with hybrid-mup.sif in the current directory:
+#   apptainer build --fakeroot hybrid-mup-baselines.sif container/baselines/hybrid-mup-baselines.def
+
+%labels
+    org.opencontainers.image.title hybrid-mup-baselines
+    org.opencontainers.image.description GPT-NeoX d12c771 + DeeperSpeed 91d1c55 + mamba-ssm 2.3.1 on the hybrid-mup image
+
+%files
+    container/baselines/constraints-baselines.txt /opt/hybrid-mup/constraints-baselines.txt
+    container/baselines/constraints-lm-eval.txt /opt/hybrid-mup/constraints-lm-eval.txt
+
+%post -c /bin/bash
+    # bash, not the default /bin/sh (dash): the steps below use an array and pipefail.
+    set -euo pipefail
+    apt-get update
+    apt-get install -y --no-install-recommends libopenmpi-dev openmpi-bin   # mpi4py, for GPT-NeoX
+    # %environment sets en_US.UTF-8, as the paper's baseline image did, whose base had it generated.
+    apt-get install -y --no-install-recommends locales
+    locale-gen en_US.UTF-8
+    rm -rf /var/lib/apt/lists/*
+
+    git clone https://github.com/EleutherAI/gpt-neox.git /opt/gpt-neox
+    git -C /opt/gpt-neox checkout d12c771198388980ee054617e537665f044e0584
+
+    # GPT-NeoX's requirements pin DeeperSpeed to 91d1c55, lm_eval <= 0.4.1 and transformers 4.38.0;
+    # the constraints hold every other package at the baseline image's version, but five.
+    UV=(uv pip install --system --break-system-packages --no-cache --link-mode=copy
+        -c /opt/hybrid-mup/constraints-baselines.txt -c /opt/hybrid-mup/constraints-lm-eval.txt)
+    "${UV[@]}" -r /opt/gpt-neox/requirements/requirements.txt
+    # requirements-mamba.txt is einops, causal_conv1d and mamba_ssm; the two kernels compile
+    # against the installed torch, hence no build isolation.
+    "${UV[@]}" einops
+    export MAX_JOBS="${MAX_JOBS:-8}"
+    "${UV[@]}" --no-build-isolation "causal-conv1d==1.6.1"
+    "${UV[@]}" --no-build-isolation "mamba-ssm==2.3.1"
+
+    # Megatron's fused kernels, and its C++ dataset helpers, compiled now because the image is
+    # read-only when it runs.
+    "${UV[@]}" --no-build-isolation /opt/gpt-neox/megatron/fused_kernels
+    make -C /opt/gpt-neox/megatron/data
+
+    ldconfig   # see container/install.sh
+    SITE="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+    chmod -R a+rX "$SITE" /opt/gpt-neox /opt/hybrid-mup
+
+%environment
+    export LANG=en_US.UTF-8
+    export LC_ALL=en_US.UTF-8
+    export PYTHONPATH=/opt/gpt-neox:$PYTHONPATH
+
+%help
+    GPT-NeoX training image for the downstream baselines. See the README's "Baselines" section.

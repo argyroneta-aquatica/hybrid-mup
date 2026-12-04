@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Data: prepared datasets live in subdirectories of data/ (the .py files there are code)
+data/*/
+*.bin
+
+# Run outputs
+checkpoints/
+*.pt
+*.pth
+logs/*
+!logs/.gitkeep
+results/
+runs/
+wandb/
+
+# Containers and caches
+*.sif
+.lmeval_cache/
+.cache/

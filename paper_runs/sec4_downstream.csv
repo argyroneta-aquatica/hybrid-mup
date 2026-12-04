@@ -1,0 +1,5 @@
+model,produced_by,results_dir,final_loss,final_eval_loss,steps_completed,hellaswag_acc,hellaswag_acc_norm,piqa_acc,piqa_acc_norm,winogrande_acc,winogrande_acc_norm,arc_easy_acc,arc_easy_acc_norm,arc_challenge_acc,arc_challenge_acc_norm,lambada_openai_acc,lambada_openai_acc_norm,lambada_openai_perplexity,average,average_convention,notes
+MHMH-415M,sec4_downstream,sec4_downstream/mhmh_mup,3.0048069655895233,2.955069376210697,38000,0.304222,0.34286,0.64309,0.64037,0.518548,,0.558923,0.479798,0.228669,0.264505,0.276538,,71.1652,0.434077,tab:downstream,
+MHMH-312M,sec4_downstream_neox,sec4_downstream/mhmh_neox,2.8086313903331757,2.7773795332087845,38000,0.309699,0.351424,0.640914,0.636561,0.528019,,0.57197,0.510522,0.226962,0.261092,0.292257,,55.2432,0.440946,tab:downstream,
+Pythia-410M,scripts/baselines (GPT-NeoX),,,,,0.301334,0.331209,0.632209,0.625136,0.504341,,0.542929,0.485269,0.232082,0.262799,0.27188,,81.6247,0.424228,tab:downstream,
+Mamba-370M,scripts/baselines (GPT-NeoX),,,,,0.3096,0.346047,0.615887,0.618607,0.538279,,0.549663,0.483586,0.245734,0.261945,0.199301,,131.5347,0.41852,tab:downstream,

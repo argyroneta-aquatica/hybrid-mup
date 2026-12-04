@@ -1,0 +1,3 @@
+# Docker build context: only the container recipe is needed.
+*
+!container/

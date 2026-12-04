@@ -1,0 +1,27 @@
+# What the code imports, pinned to the image the paper's numbers came from.
+# Everything else that gets installed is pinned by constraints.txt.
+#
+# torch, torchvision and torchaudio replace the NGC base's own builds: the paper's
+# image ran torch 2.9.1, not NGC 25.02's 2.7, and torchvision/torchaudio move with it
+# so nothing imports a build made for another torch.
+torch==2.9.1
+torchvision==0.24.1
+torchaudio==2.9.1
+numpy==2.2.6
+einops==0.8.1
+tiktoken==0.12.0
+sentencepiece==0.2.1
+PyYAML==6.0.2
+scipy==1.17.1
+tqdm==4.67.1
+datasets==4.5.0
+transformers==4.57.6
+tensorboard==2.16.2
+wandb==0.25.0
+matplotlib==3.10.0
+pytest==8.1.1
+pytest-timeout==2.4.0
+# Gated Linear Attention (model/blocks/gla_block.py). Pure-Python wheels that leave
+# torch and triton as they are; the paper ran them in a separate image layer.
+flash-linear-attention==0.5.1
+fla-core==0.5.1

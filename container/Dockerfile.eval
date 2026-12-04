@@ -1,0 +1,10 @@
+# The downstream-evaluation layer, as in hybrid-mup-eval.def. Build from the
+# repository root, after the training image:
+#   docker build -f container/Dockerfile.eval -t hybrid-mup-eval:latest .
+ARG BASE=hybrid-mup:latest
+FROM ${BASE}
+
+COPY container/requirements-eval.txt container/constraints-eval.txt /opt/hybrid-mup/
+RUN bash /opt/hybrid-mup/install.sh /opt/hybrid-mup/requirements-eval.txt /opt/hybrid-mup/constraints-eval.txt
+
+ENV HF_DATASETS_TRUST_REMOTE_CODE=1
